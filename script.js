@@ -20,6 +20,7 @@ Confederate:[
 
 };
 
+let awaitingTravel = false;
 let side = "";
 let regiment = "";
 let current = 0;
@@ -407,7 +408,7 @@ function renderScene(){
         btn.textContent = choice;
 
 	btn.onclick = () => {
-    showTravelModal();
+    launchMiniGame();
 };
 
 choices.appendChild(btn);
@@ -416,37 +417,45 @@ choices.appendChild(btn);
 
 }
 
-function showTravelModal() {
-
-    const scene = scenes[current];
+function showTravelScreen() {
 
     const destination =
-        scene.nextStop || "the next stop";
+        scenes[current].nextStop || "the next stop";
 
-    document.getElementById("travelTitle")
+    document.getElementById("sceneDate")
+        .textContent = "Next Destination";
+
+    document.getElementById("sceneTitle")
         .textContent =
         `Proceed to ${destination}`;
 
-    document.getElementById("travelText")
+    document.getElementById("sceneText")
         .textContent =
-        `Continue to ${destination}. Once you arrive, press the button below to continue your experience.`;
+        `Travel to ${destination}. When you arrive, press the button below to continue your story.`;
 
-    const button =
-        document.getElementById("travelButton");
+    document.getElementById("contextText")
+        .textContent = "";
 
-    button.textContent =
-        `Press When You Are At ${destination}`;
+    document.getElementById("choices")
+        .innerHTML =
+        `
+        <button onclick="arriveAtNextStop()">
+            I Am At ${destination}
+        </button>
+        `;
+}
 
-    document.getElementById("travelModal")
-        .classList.remove("hidden");
+function arriveAtNextStop() {
 
-    button.onclick = () => {
+    current++;
 
-        document.getElementById("travelModal")
-            .classList.add("hidden");
+    if (current >= scenes.length) {
 
-        launchMiniGame();
-    };
+        ending();
+        return;
+    }
+
+    renderScene();
 }
 
 function launchMiniGame() {
@@ -455,7 +464,8 @@ function launchMiniGame() {
 
     sessionStorage.setItem("side", side);
     sessionStorage.setItem("regiment", regiment);
-    sessionStorage.setItem("scene", String(current + 1));
+    sessionStorage.setItem("scene", String(current));
+	sessionStorage.setItem("awaitingTravel", "true");
 
     window.location.href = miniGames[gameIndex];
 }
@@ -465,11 +475,14 @@ function checkForReturn() {
     const savedSide = sessionStorage.getItem("side");
     const savedRegiment = sessionStorage.getItem("regiment");
     const savedScene = sessionStorage.getItem("scene");
+	const awaitingTravel =
+    	sessionStorage.getItem("awaitingTravel");
 
     // Consume the return state so reloads and "Select Another Regiment" work.
     sessionStorage.removeItem("side");
     sessionStorage.removeItem("regiment");
     sessionStorage.removeItem("scene");
+    sessionStorage.removeItem("awaitingTravel");
 
     const savedSceneNumber = Number(savedScene);
 
@@ -477,7 +490,7 @@ function checkForReturn() {
         !Object.prototype.hasOwnProperty.call(regimentGroups, savedSide) ||
         !regimentGroups[savedSide].includes(savedRegiment) ||
         !Number.isInteger(savedSceneNumber) ||
-        savedSceneNumber < 1
+        savedSceneNumber < 0
     ) {
         return;
     }
@@ -508,13 +521,25 @@ function checkForReturn() {
         .getElementById("unitRegiment")
         .textContent = regiment;
 
-    if (current === scenes.length) {
-        current = scenes.length - 1;
-        renderScene();
-        ending();
-    } else {
-        renderScene();
-    }
+    if (awaitingTravel === "true") {
+
+    renderScene();
+    showTravelScreen();
+
+    return;
+}
+
+if (current === scenes.length) {
+
+    current = scenes.length - 1;
+
+    renderScene();
+    ending();
+}
+else {
+
+    renderScene();
+}
 }
 
 function launchBattle() {
@@ -578,4 +603,3 @@ Select Another Regiment
 
 /* =================================== */
 checkForReturn();
-
